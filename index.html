@@ -118,7 +118,7 @@
         .ticker-track {
             display: flex;
             width: max-content;
-            animation: ticker 60s linear infinite; /* 60s speed for large lists */
+            animation: ticker 120s linear infinite; /* Smooth speed for full 169-domain list */
         }
         .ticker-track:hover {
             animation-play-state: paused; /* Pauses animation when user hovers */
@@ -132,8 +132,8 @@
         /* Makes the grid cards slide up elegantly when loaded or filtered */
         .card-enter {
             opacity: 0;
-            transform: translateY(40px);
-            transition: opacity 0.5s ease-out, transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform: translateY(30px);
+            transition: opacity 0.4s ease-out, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
         .card-enter-active {
             opacity: 1;
@@ -247,7 +247,7 @@
                 <!-- Offer Amount with Min Value constraint -->
                 <div class="relative">
                     <span class="absolute left-3 top-2.5 text-slate-500 font-bold">$</span>
-                    <input type="number" name="offer_amount" placeholder="Offer Amount (USD)" min="59" required class="w-full bg-slate-900/50 border border-slate-700 rounded-lg pl-7 pr-4 py-2.5 text-sm text-white focus:border-blue-500 outline-none">
+                    <input type="number" name="offer_amount" placeholder="Offer Amount (USD)" min="50" required class="w-full bg-slate-900/50 border border-slate-700 rounded-lg pl-7 pr-4 py-2.5 text-sm text-white focus:border-blue-500 outline-none">
                 </div>
                 
                 <button type="submit" class="btn-neon w-full text-white font-bold py-3 px-6 rounded-xl transition-transform hover:scale-105 text-sm flex justify-center items-center gap-2 mt-2">
@@ -344,6 +344,7 @@
                 <button data-filter="tech" class="filter-btn bg-slate-800/50 text-slate-400 border-transparent hover:text-white px-6 py-2 rounded-full text-sm font-bold transition-all border">.tech</button>
                 <button data-filter="me" class="filter-btn bg-slate-800/50 text-slate-400 border-transparent hover:text-white px-6 py-2 rounded-full text-sm font-bold transition-all border">.me</button>
                 <button data-filter="dev" class="filter-btn bg-slate-800/50 text-slate-400 border-transparent hover:text-white px-6 py-2 rounded-full text-sm font-bold transition-all border">.dev</button>
+                <button data-filter="bio" class="filter-btn bg-slate-800/50 text-slate-400 border-transparent hover:text-white px-6 py-2 rounded-full text-sm font-bold transition-all border">.bio</button>
             </div>
 
             <!-- CSS Grid Container (Cards injected here via JS) -->
@@ -387,14 +388,28 @@
     <!-- JAVASCRIPT LOGIC & RENDERING ENGINE        -->
     <!-- ========================================== -->
     <script>
+        // --- 0. AUTOMATIC DOMAIN CAPITALIZATION RULE ENFORCER ---
+        // قاعدة ثابتة:
+        // 1) إذا كان اسم الدومين (قبل النقطة) 3 حروف فقط -> تتحول الـ 3 حروف كلها إلى Capital (مثل AFN.me, MZO.app).
+        // 2) إذا كان أكثر من 3 حروف -> يتحول أول حرف دائماً إلى Capital مع الحفاظ على أي حروف Capital داخلية.
+        function formatDomainRule(rawDomain) {
+            if (!rawDomain) return '';
+            const parts = rawDomain.trim().split('.');
+            const sld = parts[0] || '';
+            const tld = (parts[1] || '').toLowerCase();
+            const formattedSld = sld.length === 3 ? sld.toUpperCase() : (sld.charAt(0).toUpperCase() + sld.slice(1));
+            return tld ? `${formattedSld}.${tld}` : formattedSld;
+        }
+
         // --- 1. MODAL CONTROLS ---
         // Handles opening the modal, injecting dynamic data, and locking body scroll
         function openModal(domainName) {
+            const formattedName = formatDomainRule(domainName);
             const modal = document.getElementById('acquisition-modal');
             const modalContent = document.getElementById('modal-content');
             
-            document.getElementById('modal-title-domain').innerText = domainName;
-            document.getElementById('modal-domain-input').value = domainName;
+            document.getElementById('modal-title-domain').innerText = formattedName;
+            document.getElementById('modal-domain-input').value = formattedName;
             
             modal.classList.remove('opacity-0', 'pointer-events-none');
             modalContent.classList.remove('scale-95');
@@ -419,148 +434,213 @@
             if (e.target === document.getElementById('acquisition-modal')) { closeModal(); }
         });
 
-        // --- 2. THE REAL DOMAIN DATA ARRAY ---
+        // --- 2. THE REAL DOMAIN DATA ARRAY (ALL 169 DOMAINS) ---
         // ==========================================
         // 💡 [طريقة إضافة دومين جديد يدوياً في المستقبل] 💡
         // 1. اذهب للقسم الخاص بامتداد الدومين (مثلاً // --- .me Domains ---).
         // 2. انسخ سطر من السطور الموجودة بالفعل، مثلاً:
-        //    { name: 'example.me', price: 99, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-        // 3. الصق السطر في سطر جديد، وغير 'example.me' لاسم دومينك الجديد، والـ '99' لسعره.
-        // 4. احفظ الملف، والموقع هيتكفل بالباقي (هيبني الكارت، ويحطه في الفلتر الصح، ويشغله في الشريط اللانهائي)!
+        //    { name: 'Example.me', price: 99, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+        // 3. الصق السطر في سطر جديد، وغير الاسم والسعر.
+        // 4. ملاحظة: حتى لو كتبت الاسم بحروف صغيرة، دالة formatDomainRule ستقوم تلقائياً بجعل أول حرف Capital، أو الـ 3 حروف كلها Capital إذا كان من 3 حروف!
         // ==========================================
 
         const domains = [
-            // --- .me Domains ---
-            { name: '1cv.me', price: 399, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'advertises.me', price: 2444, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            // --- .me Domains (72) ---
+            { name: '1CV.me', price: 399, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'Advertises.me', price: 2444, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'AFN.me', price: 1907, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
             { name: 'Amplifies.me', price: 499, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'analyzes.me', price: 2424, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'Analyzes.me', price: 2424, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
             { name: 'ANW.me', price: 1399, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'AskAgi.me', price: 999, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'ARJ.me', price: 1777, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'AskAgi.me', price: 1499, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
             { name: 'AskSi.me', price: 999, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'autoreply.me', price: 399, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'azi.me', price: 1999, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'Autoreply.me', price: 399, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'AZI.me', price: 1999, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
             { name: 'BMV.me', price: 1999, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'bmverify.me', price: 9999, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'Bmverify.me', price: 9999, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'Breaks.me', price: 999, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
             { name: 'BRW.me', price: 1999, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
             { name: 'BuildSi.me', price: 999, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'CGY.me', price: 999, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'ChatAgi.me', price: 999, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'ChatSi.me', price: 999, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'CGY.me', price: 1788, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'ChatAgi.me', price: 1499, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'ChatSi.me', price: 1499, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
             { name: 'ChatUi.me', price: 999, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'Ckt.me', price: 1619, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'CKT.me', price: 1619, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
             { name: 'CreateSI.me', price: 999, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'employs.me', price: 4646, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'Detects.me', price: 1444, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'Discovers.me', price: 2266, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'Employs.me', price: 4646, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
             { name: 'FLT.me', price: 1888, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'FRB.me', price: 1888, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
             { name: 'FTE.me', price: 1888, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'gathern.me', price: 50, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'generatefor.me', price: 399, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'Gathern.me', price: 50, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'Generatefor.me', price: 399, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
             { name: 'GetCrypto.me', price: 599, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'getlabs.me', price: 399, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'GetSi.me', price: 999, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'HDW.me', price: 1499, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'HiSi.me', price: 999, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'hoz.me', price: 1699, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'Getlabs.me', price: 399, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'GetSi.me', price: 499, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'HDW.me', price: 2699, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'HiSi.me', price: 1599, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'HOZ.me', price: 1699, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
             { name: 'IGE.me', price: 1888, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
             { name: 'IRR.me', price: 1777, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'IWM.me', price: 1999, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'KTT.me', price: 2155, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'IWM.me', price: 2988, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'KHL.me', price: 2099, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'KTT.me', price: 2755, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
             { name: 'MakeOne.me', price: 999, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'maktabati.me', price: 50, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'Maktabati.me', price: 50, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
             { name: 'MFX.me', price: 1799, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'mottasl.me', price: 99, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'mydev.me', price: 9444, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'mydomains.me', price: 19999, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'optimizes.me', price: 499, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'outsell.me', price: 599, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'pitchavatar.me', price: 99, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'raselbot.me', price: 399, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'rlx.me', price: 1399, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'Mottasl.me', price: 99, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'Mydev.me', price: 9444, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'Mydomains.me', price: 19999, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'OHR.me', price: 1699, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'Optimizes.me', price: 499, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'ORU.me', price: 1777, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'Outsell.me', price: 599, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'Pitchavatar.me', price: 99, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'Quests.me', price: 2328, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'Raselbot.me', price: 399, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'RLX.me', price: 1399, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
             { name: 'RUL.me', price: 1399, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
             { name: 'RVN.me', price: 1678, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'SlW.me', price: 1777, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'SLW.me', price: 977, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'TOONS.me', price: 1399, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
             { name: 'Translates.me', price: 2422, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
             { name: 'TrySi.me', price: 999, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'UEL.ME', price: 1399, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'uyu.me', price: 1799, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'UEL.me', price: 1399, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'UYU.me', price: 1799, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
             { name: 'VCV.me', price: 1499, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'verifybm.me', price: 9999, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'verifywith.me', price: 9599, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'wassl.me', price: 50, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'Verifybm.me', price: 9999, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'Verifywith.me', price: 9599, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'Wassl.me', price: 50, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'WNW.me', price: 519, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'WTV.me', price: 1888, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
             { name: 'XEL.me', price: 2333, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'Yir.me', price: 999, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
-            { name: 'ZVI.me', price: 1222, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'YIR.me', price: 2511, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
+            { name: 'ZVI.me', price: 2788, ext: 'me', category: 'Premium Asset', icon: 'fa-globe' },
 
-            // --- .tech Domains ---
+            // --- .tech Domains (55) ---
             { name: 'Acan.tech', price: 333, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
-            { name: 'afib.tech', price: 555, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
-            { name: 'amep.tech', price: 199, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'Adev.tech', price: 410, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'Afib.tech', price: 555, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'AgiBots.tech', price: 499, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'Amep.tech', price: 199, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'Anve.tech', price: 340, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
             { name: 'AskAgi.tech', price: 499, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
-            { name: 'AskUi.TECH', price: 499, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'AskUi.tech', price: 499, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
             { name: 'BlockHub.tech', price: 222, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
             { name: 'Bluelime.tech', price: 499, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
-            { name: 'BuildSi.tech', price: 599, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'BuildSi.tech', price: 299, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'CnSi.tech', price: 482, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'Dbsi.tech', price: 488, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
             { name: 'Dest.tech', price: 555, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
-            { name: 'empa.tech', price: 132, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
-            { name: 'esip.tech', price: 499, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'Edda.tech', price: 666, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'EduX.tech', price: 599, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'Empa.tech', price: 132, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'Esip.tech', price: 499, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
             { name: 'EvSi.tech', price: 499, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
             { name: 'Frak.tech', price: 699, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'FxSi.tech', price: 464, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
             { name: 'GetAgi.tech', price: 499, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
             { name: 'Gole.tech', price: 499, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
             { name: 'HiPay.tech', price: 555, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
-            { name: 'ibro.tech', price: 139, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
-            { name: 'idHub.tech', price: 222, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
-            { name: 'igov.tech', price: 333, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
-            { name: 'iksa.tech', price: 99, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'Ibro.tech', price: 139, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'IdHub.tech', price: 222, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'Igov.tech', price: 333, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'Iksa.tech', price: 99, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
             { name: 'ILUV.tech', price: 999, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
-            { name: 'imca.tech', price: 499, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
-            { name: 'kohi.tech', price: 111, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'Imca.tech', price: 499, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'Kkai.tech', price: 307, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'Kohi.tech', price: 111, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
             { name: 'Lomi.tech', price: 450, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
-            { name: 'modl.tech', price: 1222, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
-            { name: 'Nezam.tech', price: 919, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'Mcpx.tech', price: 400, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'Modl.tech', price: 1222, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'MrSi.tech', price: 499, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'Nezam.tech', price: 419, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
             { name: 'OkSi.tech', price: 499, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
-            { name: 'olsi.tech', price: 1277, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
-            { name: 'osip.tech', price: 499, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'Olsi.tech', price: 1277, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'Omet.tech', price: 622, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'Osip.tech', price: 499, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'Oxsi.tech', price: 458, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
             { name: 'PiGe.tech', price: 269, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
             { name: 'SiDrones.tech', price: 499, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
             { name: 'Smat.tech', price: 595, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
             { name: 'Tosi.tech', price: 629, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'UkSi.tech', price: 414, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
             { name: 'UseSi.tech', price: 499, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
             { name: 'USUS.tech', price: 450, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'Vcan.tech', price: 1288, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'Waat.tech', price: 410, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
             { name: 'WeCom.tech', price: 699, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
-            { name: 'yato.tech', price: 219, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
-            { name: 'zano.tech', price: 355, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'Weyl.tech', price: 316, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'Yato.tech', price: 219, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
+            { name: 'Zano.tech', price: 355, ext: 'tech', category: 'Tech Brand', icon: 'fa-microchip' },
 
-            // --- .app Domains ---
-            { name: 'fawaran.app', price: 99, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
-            { name: 'huri.app', price: 999, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
-            { name: 'isalam.app', price: 199, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
-            { name: 'lawz.app', price: 455, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
-            { name: 'rasidy.app', price: 295, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
-            { name: 'ZaKaa.app', price: 699, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            // --- .app Domains (36) ---
+            { name: 'Aj360.app', price: 1288, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Audiome.app', price: 1288, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Avet.app', price: 4888, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Blogster.app', price: 1288, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Cagi.app', price: 2288, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Diku.app', price: 611, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Drms.app', price: 17777, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Ebex.app', price: 1288, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Elezaby.app', price: 443, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Escr.app', price: 1288, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Fawaran.app', price: 99, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Gettrade.app', price: 1467, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Huri.app', price: 999, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Ironing.app', price: 15999, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Isalam.app', price: 199, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Kemu.app', price: 1288, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'KSolar.app', price: 2888, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Lagi.app', price: 19999, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Lawz.app', price: 455, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Medicme.app', price: 1288, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'MZO.app', price: 1288, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Nebi.app', price: 18888, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Nejo.app', price: 1288, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Ozex.app', price: 1288, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Rasidy.app', price: 295, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'SolarV.app', price: 1288, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'SolarZ.app', price: 26666, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'TSolar.app', price: 1288, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'UeFi.app', price: 23196, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Vagi.app', price: 16999, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'XRI.app', price: 1288, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Yacine.app', price: 1288, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Zagi.app', price: 1288, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'ZaKaa.app', price: 1699, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Zarf.app', price: 2288, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
+            { name: 'Zati.app', price: 15999, ext: 'app', category: 'SaaS / App', icon: 'fa-mobile-screen' },
 
-            // --- .dev Domains ---
+            // --- .dev Domains (4) ---
             { name: 'AiBank.dev', price: 572, ext: 'dev', category: 'Development', icon: 'fa-code' },
             { name: 'Expressai.dev', price: 599, ext: 'dev', category: 'Development', icon: 'fa-code' },
             { name: 'MyCrate.dev', price: 699, ext: 'dev', category: 'Development', icon: 'fa-code' },
-            { name: 'Zakaa.dev', price: 699, ext: 'dev', category: 'Development', icon: 'fa-code' }
+            { name: 'Zakaa.dev', price: 699, ext: 'dev', category: 'Development', icon: 'fa-code' },
+
+            // --- .bio Domains (2) ---
+            { name: 'KIB.bio', price: 999, ext: 'bio', category: 'Digital Identity', icon: 'fa-fingerprint' },
+            { name: 'Mydomains.bio', price: 555, ext: 'bio', category: 'Digital Identity', icon: 'fa-fingerprint' }
         ];
 
         // --- 3. INFINITE TICKER LOGIC ---
         // Generates the HTML for the scrolling ticker based on the domain array
-        // It duplicates the string 3 times to guarantee a seamless CSS loop animation
         function renderTicker() {
             const track = document.getElementById('ticker-content');
             let itemsHtml = '';
             domains.forEach(d => {
+                const formattedFull = formatDomainRule(d.name);
+                const namePart = formattedFull.split('.')[0];
                 itemsHtml += `
                     <div class="flex items-center gap-4 px-8">
-                        <span class="text-xl font-bold text-white"><span class="text-slate-400">${d.name.split('.')[0]}</span>.<span class="text-cyan-400">${d.ext}</span></span>
+                        <span class="text-xl font-bold text-white"><span class="text-slate-400">${namePart}</span>.<span class="text-cyan-400">${d.ext}</span></span>
                         <span class="text-green-400 font-bold">$${d.price}</span>
                         <span class="text-slate-600 ml-4">●</span>
                     </div>`;
             });
-            track.innerHTML = itemsHtml + itemsHtml + itemsHtml; 
+            track.innerHTML = itemsHtml + itemsHtml; 
         }
 
         // --- 4. DYNAMIC GRID RENDERER & ANIMATOR ---
@@ -569,10 +649,11 @@
             const grid = document.getElementById('domains-grid');
             grid.innerHTML = ''; // Clear grid before re-rendering
             
-            const filteredDomains = filter === 'All' ? domains : domains.filter(d => d.ext === filter);
+            const filteredDomains = filter === 'All' ? domains : domains.filter(d => d.ext.toLowerCase() === filter.toLowerCase());
 
-            filteredDomains.forEach((domain, index) => {
-                const namePart = domain.name.split('.')[0];
+            filteredDomains.forEach((domain) => {
+                const formattedFull = formatDomainRule(domain.name);
+                const namePart = formattedFull.split('.')[0];
                 const cardHtml = `
                     <div class="domain-card-wrapper card-enter">
                         <div class="glass-panel w-full h-full p-6 flex flex-col justify-between group">
@@ -598,7 +679,7 @@
                                 </div>
                                 
                                 <!-- Trigger Modal Event -->
-                                <button onclick="openModal('${domain.name}')" class="btn-neon w-full text-white font-bold py-3 rounded-xl transition-transform transform group-hover:scale-[1.02] text-sm text-center flex justify-center items-center gap-2">
+                                <button onclick="openModal('${formattedFull}')" class="btn-neon w-full text-white font-bold py-3 rounded-xl transition-transform transform group-hover:scale-[1.02] text-sm text-center flex justify-center items-center gap-2">
                                     <i class="fa-solid fa-bolt text-yellow-300"></i> Acquire Now
                                 </button>
                             </div>
@@ -608,32 +689,32 @@
                 grid.insertAdjacentHTML('beforeend', cardHtml);
             });
 
-            // Trigger the staggered fade-up CSS animation
+            // Trigger fast, lightweight staggered fade-up animation so browsing 169 domains is instant
             const cards = grid.querySelectorAll('.card-enter');
             cards.forEach((card, i) => { 
-                // Delay each card slightly more than the previous one
-                setTimeout(() => { card.classList.add('card-enter-active'); }, i * 100 + 50); 
+                setTimeout(() => { card.classList.add('card-enter-active'); }, Math.min(i * 15, 450)); 
             });
         }
 
         // --- 5. FILTER TABS EVENT LISTENERS ---
         // Handles UI state changes for the tabs and triggers the grid filter function
         const filterBtns = document.querySelectorAll('.filter-btn');
+        function activateFilterTab(filterValue) {
+            filterBtns.forEach(b => {
+                b.classList.remove('bg-blue-600', 'text-white', 'border-blue-400', 'shadow-[0_0_15px_rgba(0,119,181,0.4)]');
+                b.classList.add('bg-slate-800/50', 'text-slate-400', 'border-transparent');
+                if (b.getAttribute('data-filter').toLowerCase() === filterValue.toLowerCase()) {
+                    b.classList.remove('bg-slate-800/50', 'text-slate-400', 'border-transparent');
+                    b.classList.add('bg-blue-600', 'text-white', 'border-blue-400', 'shadow-[0_0_15px_rgba(0,119,181,0.4)]');
+                }
+            });
+            renderDomains(filterValue);
+        }
+
         filterBtns.forEach(btn => {
             btn.addEventListener('click', (e) => {
-                // Remove active styling from all tabs
-                filterBtns.forEach(b => {
-                    b.classList.remove('bg-blue-600', 'text-white', 'border-blue-400', 'shadow-[0_0_15px_rgba(0,119,181,0.4)]');
-                    b.classList.add('bg-slate-800/50', 'text-slate-400', 'border-transparent');
-                });
-                
-                // Add active styling to the clicked tab
-                const clicked = e.currentTarget;
-                clicked.classList.remove('bg-slate-800/50', 'text-slate-400', 'border-transparent');
-                clicked.classList.add('bg-blue-600', 'text-white', 'border-blue-400', 'shadow-[0_0_15px_rgba(0,119,181,0.4)]');
-                
-                // Render the grid based on the data-filter attribute
-                renderDomains(clicked.getAttribute('data-filter'));
+                const selectedFilter = e.currentTarget.getAttribute('data-filter');
+                activateFilterTab(selectedFilter);
             });
         });
 
@@ -731,7 +812,15 @@
             initCanvas(); 
             animateCanvas(); 
             renderTicker(); 
-            renderDomains('All'); // Initial render shows all domains
+
+            // Support ?filter= URL parameter from outreach emails automatically
+            const urlParams = new URLSearchParams(window.location.search);
+            const filterParam = urlParams.get('filter');
+            if (filterParam && ['app', 'tech', 'me', 'dev', 'bio'].includes(filterParam.toLowerCase())) {
+                activateFilterTab(filterParam.toLowerCase());
+            } else {
+                renderDomains('All');
+            }
         });
         
         // Re-initialize canvas on window resize to prevent layout bugs
